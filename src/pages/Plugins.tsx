@@ -6,6 +6,7 @@ import type { Endpoint, Setting } from "../plugins/protocol";
 import { usePluginRequests } from "../plugins/usePluginRequests";
 import PluginForms from "../plugins/PluginForms";
 import PluginDistribution from "../plugins/PluginDistribution";
+import PluginFinder from "../plugins/PluginFinder";
 import { useHost } from "../plugins/HostContext";
 import { isMobile } from "../environment";
 import { registerBackHandler } from "../back";
@@ -24,7 +25,7 @@ function PluginManagement({ plugins, reload, focusId = "", onBack }: { plugins: 
   const [dragging, setDragging] = useState<{ id: string; offsetY: number } | null>(null), [dropTarget, setDropTarget] = useState<{ id: string; edge: "before" | "after" } | null>(null);
   const [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const [options, setOptions] = useState<string | null>(focusId || null);
-  const [tab, setTab] = useState<"installed" | "import">("installed");
+  const [tab, setTab] = useState<"installed" | "import" | "finder">("installed");
   useEffect(() => { if (focusId) { setOptions(focusId); setTab("installed"); } }, [focusId]);
   const perform = async (action: string, params: Record<string, unknown>) => { setBusy(true); setError(""); try { await request(action, params); await reload(); } catch (e) { setError(pluginError(e)); } finally { setBusy(false); } };
   const selectedPlugin=plugins.find(p=>p.meta.id===options);
@@ -105,10 +106,12 @@ function PluginManagement({ plugins, reload, focusId = "", onBack }: { plugins: 
     <div className="plugin-management-segments">
       <button aria-pressed={tab === "installed"} onClick={() => setTab("installed")}>{isMobile?`已安装 ${plugins.length}`:`已安装插件 (${plugins.length})`}</button>
       <button aria-pressed={tab === "import"} onClick={() => setTab("import")}>{isMobile?"导入与订阅":"导入与列表订阅"}</button>
+      <button aria-pressed={tab === "finder"} onClick={() => setTab("finder")}>{isMobile?"找插件":"插件查找器"}</button>
     </div>
     <button className="primary plugin-quick-import" onClick={()=>{setTab("import");requestAnimationFrame(()=>document.querySelector<HTMLInputElement>(".hpp-distribution-location input")?.focus());}}><IPlus size={15}/>快速导入</button>
   </nav><div className="hpp-scroll"><div className="hpp-content">
     <div hidden={tab !== "import"} className="plugin-import-layout"><PluginDistribution plugins={plugins} reload={reload} /></div>
+    <div hidden={tab !== "finder"}><PluginFinder installed={installedPlugins} showAdult={prefs.mature}/></div>
     <div hidden={tab !== "installed"}>
     <div className={`refined-plugin-workspace${selectedPlugin?" has-selection":""}`}><div className="refined-plugin-list"><input className="refined-plugin-filter" aria-label="筛选插件名称" placeholder="筛选插件名称…" value={filter} onChange={e=>setFilter(e.target.value)}/>
     <button className="source-tag-manage" onClick={() => setManagingTags(true)}>管理标签</button>
